@@ -1,0 +1,50 @@
+name: Render Remotion Video
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Mostrar hardware del servidor
+        run: |
+          echo "Procesadores disponibles:"
+          nproc
+          echo "Memoria RAM:"
+          free -h
+          echo "Almacenamiento:"
+          df -h
+
+      - name: Preparar Chromium
+        run: npx remotion browser ensure
+
+      - name: Renderizar video
+        run: |
+          mkdir -p out
+          time npx remotion render src/index.ts CovidShort out/covid-short.mp4 --concurrency=4
+
+      - name: Subir video generado
+        uses: actions/upload-artifact@v4
+        with:
+          name: covid-short
+          path: out/covid-short.mp4
+          retention-days: 3
+          if-no-files-found: error
